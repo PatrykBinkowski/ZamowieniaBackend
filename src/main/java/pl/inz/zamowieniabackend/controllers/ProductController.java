@@ -7,7 +7,9 @@ import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/products")
@@ -17,8 +19,9 @@ public class ProductController {
     private final ProductRepository productRepository;
 
     @GetMapping
-    public List<Product> getAll() {
-        return productRepository.findAll();
+    public Map<String, List<Product>> getAll() {
+        Map<String, List<Product>> result = productRepository.findAllGroupedByCategory();
+        return result;
     }
 
     @GetMapping("/{id}")

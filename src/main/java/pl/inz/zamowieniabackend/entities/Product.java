@@ -17,4 +17,5 @@ public class Product {
     private String description;
     private Double price;
     private String unit;
+    private String category;
 }

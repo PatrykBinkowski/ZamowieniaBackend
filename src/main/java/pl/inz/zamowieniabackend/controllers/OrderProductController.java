@@ -1,5 +1,8 @@
 package pl.inz.zamowieniabackend.controllers;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,6 +12,7 @@ import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderProductRepository;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
+import pl.inz.zamowieniabackend.services.OrderProductService;
 
 import java.net.URI;
 import java.util.List;
@@ -22,6 +26,17 @@ public class OrderProductController {
     private final OrderProductRepository orderProductRepository;
     private final ProductRepository productRepository;
     private final OrderRecordRepository orderRecordRepository;
+    private final OrderProductService orderProductService;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    static class CreateOrderProductRequest {
+        private Integer amount;
+        private Double price;
+        private Long product;      // product id
+        private Long orderRecord;  // orderRecord id
+    }
 
     @GetMapping
     public List<OrderProduct> getAll() {
@@ -51,6 +66,22 @@ public class OrderProductController {
         }
         OrderProduct saved = orderProductRepository.save(orderProduct);
         return ResponseEntity.created(URI.create("/api/order-products/" + saved.getId())).body(saved);
+    }
+
+    // New endpoint supporting flat JSON with ids: {"amount":2, "price":3999.99, "product":1, "orderRecord":1}
+    @PostMapping("/create")
+    public ResponseEntity<OrderProduct> createFromIds(@RequestBody CreateOrderProductRequest req) {
+        try {
+            OrderProduct saved = orderProductService.createFromIds(
+                    req.getAmount(),
+                    req.getPrice(),
+                    req.getProduct(),
+                    req.getOrderRecord()
+            );
+            return ResponseEntity.created(URI.create("/api/order-products/" + saved.getId())).body(saved);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @PutMapping("/{id}")

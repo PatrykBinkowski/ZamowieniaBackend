@@ -91,30 +91,35 @@ public class DataInitializer {
             product1.setDescription("High-performance laptop with 16GB RAM");
             product1.setPrice(3999.99);
             product1.setUnit("piece");
+            product1.setCategory("Electronics");
 
             Product product2 = new Product();
             product2.setName("Office Chair");
             product2.setDescription("Ergonomic office chair with adjustable height");
             product2.setPrice(599.99);
             product2.setUnit("piece");
+            product2.setCategory("Furniture");
 
             Product product3 = new Product();
             product3.setName("Printer");
             product3.setDescription("Color laser printer with wireless connectivity");
             product3.setPrice(1299.99);
             product3.setUnit("piece");
+            product3.setCategory("Office Equipment");
 
             Product product4 = new Product();
             product4.setName("Paper");
             product4.setDescription("A4 printing paper, 80g/m²");
             product4.setPrice(19.99);
             product4.setUnit("ream");
+            product4.setCategory("Office Supplies");
 
             Product product5 = new Product();
             product5.setName("Desk");
             product5.setDescription("Large office desk with drawers");
             product5.setPrice(899.99);
             product5.setUnit("piece");
+            product5.setCategory("Furniture");
 
             // Save products
             Product product6 = new Product();
@@ -122,30 +127,35 @@ public class DataInitializer {
             product6.setDescription("27-inch IPS monitor");
             product6.setPrice(799.99);
             product6.setUnit("piece");
+            product6.setCategory("Electronics");
 
             Product product7 = new Product();
             product7.setName("Keyboard");
             product7.setDescription("Mechanical keyboard with backlight");
             product7.setPrice(249.99);
             product7.setUnit("piece");
+            product7.setCategory("Accessories");
 
             Product product8 = new Product();
             product8.setName("Mouse");
             product8.setDescription("Wireless ergonomic mouse");
             product8.setPrice(149.99);
             product8.setUnit("piece");
+            product8.setCategory("Accessories");
 
             Product product9 = new Product();
             product9.setName("USB-C Cable");
             product9.setDescription("Durable USB-C to USB-C cable, 1m");
             product9.setPrice(39.99);
             product9.setUnit("piece");
+            product9.setCategory("Accessories");
 
             Product product10 = new Product();
             product10.setName("Coffee Beans");
             product10.setDescription("Arabica coffee beans, 1kg bag");
             product10.setPrice(89.99);
             product10.setUnit("bag");
+            product10.setCategory("Beverages");
 
             List<Product> products = Arrays.asList(product1, product2, product3, product4, product5, product6, product7, product8, product9, product10);
             productRepository.saveAll(products);
