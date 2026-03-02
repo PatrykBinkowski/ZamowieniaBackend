@@ -18,7 +18,7 @@ public class Client {
     private String email;
     private String phone;
     private String street;
-    private String streetNumber;
+    private String buildingNumber;
     private String city;
     private String zipCode;
     private String nip;

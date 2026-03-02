@@ -18,4 +18,5 @@ public class Product {
     private Double price;
     private String unit;
     private String category;
+    private Double inventoryQuantity;
 }

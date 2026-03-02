@@ -6,7 +6,7 @@ public interface ClientSummary {
     String getEmail();
     String getPhone();
     String getStreet();
-    String getStreetNumber();
+    String getBuildingNumber();
     String getCity();
     String getZipCode();
     String getNip();
