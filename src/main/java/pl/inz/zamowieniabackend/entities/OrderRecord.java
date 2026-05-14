@@ -3,6 +3,7 @@ package pl.inz.zamowieniabackend.entities;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.ToString;
+import pl.inz.zamowieniabackend.enums.OrderStatus;
 
 import java.sql.Date;
 import java.util.List;
@@ -19,14 +20,12 @@ public class OrderRecord {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Client client;
 
-    @OneToMany(mappedBy = "orderRecord", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "orderRecord", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<OrderItem> orderItemList;
 
     private Date orderDate;
 
     private Date deliveryDate;
 
-    private boolean delivered;
-
-    private boolean cancelled;
+    private OrderStatus status;
 }

@@ -4,10 +4,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import lombok.Data;
+import lombok.*;
 
 @Entity
-@Data
+@Getter
+@Setter
+@ToString
+@RequiredArgsConstructor
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,8 +18,10 @@ public class Product {
 
     private String name;
     private String description;
-    private Double price;
+    private Double purchasePrice;
+    private Double margin;
     private String unit;
     private String category;
     private Double inventoryQuantity;
+    private boolean isActive;
 }

@@ -1,11 +1,12 @@
 package pl.inz.zamowieniabackend.entities;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.ToString;
+import lombok.*;
 
 @Entity
-@Data
+@Getter
+@Setter
+@RequiredArgsConstructor
 @ToString(exclude = {"orderRecord", "product"})
 public class OrderItem {
 
@@ -13,7 +14,7 @@ public class OrderItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Integer quantity;
+    private Double quantity;
     private Double price;
 
     @ManyToOne(cascade = CascadeType.MERGE)

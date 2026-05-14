@@ -1,11 +1,12 @@
 package pl.inz.zamowieniabackend.controllers;
 
+import jakarta.annotation.security.RolesAllowed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.entities.Client;
 import pl.inz.zamowieniabackend.repositories.ClientRepository;
-import pl.inz.zamowieniabackend.repositories.ClientSummary;
+import pl.inz.zamowieniabackend.summaries.ClientSummary;
 
 import java.net.URI;
 import java.util.List;

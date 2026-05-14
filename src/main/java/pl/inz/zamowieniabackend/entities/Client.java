@@ -1,13 +1,14 @@
 package pl.inz.zamowieniabackend.entities;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.ToString;
+import lombok.*;
 
 import java.util.List;
 
 @Entity
-@Data
+@Getter
+@Setter
+@RequiredArgsConstructor
 @ToString(exclude = {"orderRecordList"})
 public class Client {
     @Id
@@ -22,7 +23,8 @@ public class Client {
     private String city;
     private String zipCode;
     private String nip;
+    private boolean isActive;
 
-    @OneToMany(mappedBy = "client", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "client", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<OrderRecord> orderRecordList;
 }

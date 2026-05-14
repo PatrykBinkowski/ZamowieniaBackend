@@ -3,22 +3,15 @@ package pl.inz.zamowieniabackend.requests;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import org.springframework.lang.Nullable;
 
 import java.sql.Date;
 import java.util.List;
 
 @Data
 @AllArgsConstructor
-public class CreateOrderRecordRequest {
-    private Date orderDate;
-
+public class UpsertOrderRecordRequest {
     private Date deliveryDate;
-
-    private boolean delivered;
-
-    private boolean cancelled;
-
     private Long clientId;
-
-    private List<CreateOrderItemRequest> orderItemList;
+    private List<UpsertOrderItemRequest> orderItemList;
 }

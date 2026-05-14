@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
+import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
 import java.net.URI;
 import java.sql.Date;
@@ -13,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import static java.net.HttpURLConnection.HTTP_OK;
 
 @RestController
 @RequestMapping("/api/products")
@@ -69,23 +72,33 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/bulk-delete")
+    public ResponseEntity<String> bulkDelete(@RequestBody List<Long> ids) {
+        List<Product> products = productRepository.findProductsWithOrderItems(ids);
+        List<Long> productsToDelete = ids.stream()
+                .filter(id -> products.stream().noneMatch(product -> product.getId().equals(id)))
+            .toList();
+        productRepository.deleteAllById(productsToDelete);
+        for(Product product : products) {
+            if(productsToDelete.contains(product.getId())) {
+                products.remove(product);
+            } else {
+                product.setActive(false);
+            }
+        }
+        productRepository.saveAll(products);
+        return ResponseEntity.ok("Deleted " + productsToDelete.size() + " products and " + (products.size()) + " deactivated");
+    }
+
     @GetMapping("/{id}/daily-quantities")
-    public ResponseEntity<Map<Date, pl.inz.zamowieniabackend.requests.GetDailyQuantitiesRequest>> getDailyQuantities(@PathVariable Long id) {
+    public ResponseEntity<Map<Date, ProductDailySalesSummary>> getDailyQuantities(@PathVariable Long id) {
         if (!productRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        List<Object[]> results = orderItemRepository.findDailyQuantityForProduct(id);
-        Map<Date, pl.inz.zamowieniabackend.requests.GetDailyQuantitiesRequest> map = new LinkedHashMap<>();
-        for (Object[] row : results) {
-            Date date = (Date) row[0];
-            Number qty = (Number) row[1];
-            Number price = (Number) row[2];
-            if (date != null) {
-                double quantityVal = qty != null ? qty.doubleValue() : 0.0;
-                double priceVal = price != null ? price.doubleValue() : 0.0;
-                map.put(date, new pl.inz.zamowieniabackend.requests.GetDailyQuantitiesRequest(priceVal, quantityVal));
-            }
-        }
+
+        Map<Date, ProductDailySalesSummary> map;
+        map = orderItemRepository.findDailyQuantityForProductAsMap(id);
+
         return ResponseEntity.ok(map);
     }
 }

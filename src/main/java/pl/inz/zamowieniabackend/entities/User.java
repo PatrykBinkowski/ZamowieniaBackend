@@ -1,10 +1,13 @@
 package pl.inz.zamowieniabackend.entities;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.*;
 
 @Entity
-@Data
+@Getter
+@Setter
+@ToString
+@RequiredArgsConstructor
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -12,11 +15,12 @@ public class User {
 
     private String username;
     private String password;
+    private boolean temporaryPassword;
 
     @Enumerated(EnumType.STRING)
     private Role role;
 
-    enum Role {
-        ROLE_USER, ROLE_ADMIN
+    public enum Role {
+        ROLE_TRADER, ROLE_ACCOUNTANT, ROLE_WAREHOUSEMAN, ROLE_ADMIN
     }
 }

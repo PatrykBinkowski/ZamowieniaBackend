@@ -1,4 +1,4 @@
-package pl.inz.zamowieniabackend.repositories;
+package pl.inz.zamowieniabackend.summaries;
 
 public interface ClientSummary {
     Long getId();
