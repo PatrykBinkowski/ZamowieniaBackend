@@ -1,4 +1,4 @@
 package pl.inz.zamowieniabackend.summaries;
 
-public record ProductSalesSummary(Long id, String name, Double quantitySum, Double salePriceSum, Double purchasePriceSum) {
+public record ProductSalesSummary(Long id, String name, Double soldQuantitySum, Double salePriceSum, Double purchasePriceSum) {
 }

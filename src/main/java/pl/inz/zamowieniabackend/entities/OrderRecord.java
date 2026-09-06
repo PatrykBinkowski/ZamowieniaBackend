@@ -20,7 +20,7 @@ public class OrderRecord {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Client client;
 
-    @OneToMany(mappedBy = "orderRecord", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "orderRecord", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItemList;
 
     private Date orderDate;

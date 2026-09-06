@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 @Repository
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
-    @Query("SELECT oi.orderRecord.orderDate, SUM(oi.quantity), SUM(oi.quantity * oi.price) FROM OrderItem oi WHERE oi.product.id = :productId GROUP BY oi.orderRecord.orderDate ORDER BY oi.orderRecord.orderDate")
+    @Query("SELECT new pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary(oi.orderRecord.orderDate, SUM(oi.quantity), SUM(oi.quantity * oi.price)) FROM OrderItem oi WHERE oi.product.id = :productId GROUP BY oi.orderRecord.orderDate ORDER BY oi.orderRecord.orderDate")
     List<ProductDailySalesSummary> findDailyQuantityForProduct(@Param("productId") Long productId);
 
     List<OrderItemSummary> findByOrderRecordId(Long orderRecordId);

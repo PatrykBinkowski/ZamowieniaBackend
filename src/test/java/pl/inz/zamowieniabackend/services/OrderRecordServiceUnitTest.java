@@ -1,15 +1,17 @@
 package pl.inz.zamowieniabackend.services;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.annotation.Transactional;
 import pl.inz.zamowieniabackend.entities.Client;
 import pl.inz.zamowieniabackend.entities.OrderItem;
 import pl.inz.zamowieniabackend.entities.OrderRecord;
 import pl.inz.zamowieniabackend.exceptions.ExceededQuantityException;
 import pl.inz.zamowieniabackend.repositories.ClientRepository;
+import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 import pl.inz.zamowieniabackend.requests.UpsertOrderItemRequest;
@@ -28,22 +30,25 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
+@ExtendWith(MockitoExtension.class)
 class OrderRecordServiceUnitTest {
 
-    @Autowired
+    @InjectMocks
     private OrderRecordService orderRecordService;
 
-    @MockitoBean
+    @Mock
     private ClientRepository clientRepository;
 
-    @MockitoBean
+    @Mock
     private ProductRepository productRepository;
 
-    @MockitoBean
+    @Mock
     private OrderRecordRepository orderRecordRepository;
 
-    @MockitoBean
+    @Mock
+    private OrderItemRepository orderItemRepository;
+
+    @Mock
     private ProductCacheSingletonService productCacheSingletonService;
 
     @Test
@@ -55,6 +60,7 @@ class OrderRecordServiceUnitTest {
         UpsertOrderRecordRequest orderRequest = new UpsertOrderRecordRequest(Date.valueOf(LocalDate.now().plusDays(3)), 1L, List.of(item));
 
         when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+        when(productRepository.countByIdIn(any())).thenReturn(1L);
         when(productCacheSingletonService.checkAndDeduct(any())).thenReturn(true);
         when(orderRecordRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -64,7 +70,7 @@ class OrderRecordServiceUnitTest {
 
         executor.execute(() -> {
             try {
-                orderRecord1.set(orderRecordService.createOrderRecord(orderRequest, client));
+                orderRecord1.set(orderRecordService.createOrderRecord(orderRequest));
             } catch (Exception e) {
                 fail(e.getMessage());
             }
@@ -72,7 +78,7 @@ class OrderRecordServiceUnitTest {
 
         executor.execute(() -> {
             try {
-                orderRecord2.set(orderRecordService.createOrderRecord(orderRequest, client));
+                orderRecord2.set(orderRecordService.createOrderRecord(orderRequest));
             } catch (Exception e) {
                 fail(e.getMessage());
             }
@@ -97,6 +103,7 @@ class OrderRecordServiceUnitTest {
         UpsertOrderRecordRequest orderRequest = new UpsertOrderRecordRequest(Date.valueOf(LocalDate.now().plusDays(3)), 1L, List.of(item));
 
         when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+        when(productRepository.countByIdIn(any())).thenReturn(1L);
         
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
 
@@ -114,7 +121,7 @@ class OrderRecordServiceUnitTest {
 
         executor.execute(() -> {
             try {
-                successfulOrder.set(orderRecordService.createOrderRecord(orderRequest, client));
+                successfulOrder.set(orderRecordService.createOrderRecord(orderRequest));
             } catch (Exception e) {
                 // If it fails, we record it
                 failedException.set(e);
@@ -124,7 +131,7 @@ class OrderRecordServiceUnitTest {
         executor.execute(() -> {
             try {
                 latch.await();
-                orderRecordService.createOrderRecord(orderRequest, client);
+                orderRecordService.createOrderRecord(orderRequest);
             } catch (Exception e) {
                 failedException.set(e);
             }

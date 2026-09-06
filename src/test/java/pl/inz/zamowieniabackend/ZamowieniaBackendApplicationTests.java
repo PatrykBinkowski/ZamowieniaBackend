@@ -4,9 +4,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
+import pl.inz.zamowieniabackend.entities.Client;
+import pl.inz.zamowieniabackend.entities.Product;
+import pl.inz.zamowieniabackend.repositories.ClientRepository;
 import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
+import pl.inz.zamowieniabackend.summaries.OrderItemSummary;
+import pl.inz.zamowieniabackend.summaries.OrderRecordSummary;
+import pl.inz.zamowieniabackend.summaries.ProductSalesSummary;
+
+import java.sql.Date;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,6 +33,9 @@ class ZamowieniaBackendApplicationTests {
     @Autowired
     OrderItemRepository orderItemRepository;
 
+    @Autowired
+    ClientRepository clientRepository;
+
     @Test
     void groupedProductsAreSeededAndQueryable() {
         var grouped = productRepository.findAllGroupedByCategory();
@@ -33,6 +46,7 @@ class ZamowieniaBackendApplicationTests {
 
     @Test
     void test() {
-
+        List<Product> clients = productRepository.findProductsWithOrderItems(List.of(9L, 10L, 11L));
+        System.out.println(clients);
     }
 }

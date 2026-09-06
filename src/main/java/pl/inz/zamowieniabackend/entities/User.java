@@ -2,6 +2,7 @@ package pl.inz.zamowieniabackend.entities;
 
 import jakarta.persistence.*;
 import lombok.*;
+import pl.inz.zamowieniabackend.enums.Role;
 
 @Entity
 @Getter
@@ -19,8 +20,4 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private Role role;
-
-    public enum Role {
-        ROLE_TRADER, ROLE_ACCOUNTANT, ROLE_WAREHOUSEMAN, ROLE_ADMIN
-    }
 }

@@ -23,5 +23,6 @@ public class Product {
     private String unit;
     private String category;
     private Double inventoryQuantity;
-    private boolean isActive;
+
+    private boolean isActive = true;
 }

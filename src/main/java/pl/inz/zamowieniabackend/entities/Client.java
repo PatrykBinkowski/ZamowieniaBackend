@@ -23,7 +23,7 @@ public class Client {
     private String city;
     private String zipCode;
     private String nip;
-    private boolean isActive;
+    private boolean isActive = true;
 
     @OneToMany(mappedBy = "client", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<OrderRecord> orderRecordList;

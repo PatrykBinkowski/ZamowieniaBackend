@@ -3,6 +3,8 @@ package pl.inz.zamowieniabackend.services;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.inz.zamowieniabackend.dtos.ClientOrdersDTO;
+import pl.inz.zamowieniabackend.dtos.OrderRecordDto;
 import pl.inz.zamowieniabackend.entities.Client;
 import pl.inz.zamowieniabackend.entities.OrderItem;
 import pl.inz.zamowieniabackend.entities.OrderRecord;
@@ -36,39 +38,101 @@ public class OrderRecordService {
     }
 
     @Transactional
-    public OrderRecord createOrderRecord(UpsertOrderRecordRequest request, Client client) throws ExceededQuantityException {
+    public OrderRecord createOrderRecord(UpsertOrderRecordRequest request) throws ExceededQuantityException {
+        if (request.getClientId() == null || request.getOrderItemList() == null || request.getOrderItemList().isEmpty() || request.getDeliveryDate() == null) {
+            throw new IllegalArgumentException("Invalid order record request");
+        }
+
+        Client client = clientRepository.findById(request.getClientId())
+                .orElseThrow(() -> new IllegalArgumentException("Client not found"));
+
+        for(UpsertOrderItemRequest orderItem : request.getOrderItemList()) {
+            if(orderItem.getProductId() == null) throw new IllegalArgumentException("Product ID is required");
+            if(orderItem.getQuantity() == null || orderItem.getQuantity() <= 0) throw new IllegalArgumentException("Invalid quantity for product " + orderItem.getProductId());
+            if(orderItem.getPrice() == null || orderItem.getPrice() < 0) throw new IllegalArgumentException("Invalid price for product " + orderItem.getProductId());
+        }
+
+        List<Long> productIds = request.getOrderItemList().stream()
+            .map(UpsertOrderItemRequest::getProductId).collect(Collectors.toList());
+        if(productRepository.countByIdIn(productIds) != productIds.size()) {
+            throw new IllegalArgumentException("One or more products not found");
+        }
+
         OrderRecord orderRecord = new OrderRecord();
         orderRecord.setClient(client);
         orderRecord.setOrderDate(Date.valueOf(LocalDate.now()));
         orderRecord.setDeliveryDate(request.getDeliveryDate());
         orderRecord.setStatus(OrderStatus.OPEN);
 
-        if(productCacheSingletonService.checkAndDeduct(request.getOrderItemList())) {
-            List<OrderItem> orderItems = new ArrayList<>();
-            for(UpsertOrderItemRequest orderItem : request.getOrderItemList()) {
-                OrderItem newItem = new OrderItem();
-                newItem.setProduct(productRepository.getReferenceById(orderItem.getProductId()));
-                newItem.setQuantity(orderItem.getQuantity());
-                newItem.setPrice(orderItem.getPrice());
-                newItem.setOrderRecord(orderRecord);
-                orderItems.add(newItem);
-            }
+        List<OrderItem> orderItems = new ArrayList<>();
+        for(UpsertOrderItemRequest orderItem : request.getOrderItemList()) {
+            OrderItem newItem = new OrderItem();
+            newItem.setProduct(productRepository.getReferenceById(orderItem.getProductId()));
+            newItem.setQuantity(orderItem.getQuantity());
+            newItem.setPrice(orderItem.getPrice());
+            newItem.setOrderRecord(orderRecord);
+            orderItems.add(newItem);
+        }
+        orderRecord.setOrderItemList(orderItems);
 
-            try {
-                orderRecordRepository.save(orderRecord);
-            } catch (Exception e) {
-                productCacheSingletonService.forceRefresh();
-                throw e;
-            }
-
-            return orderRecord;
-        } else {
+        if(!productCacheSingletonService.checkAndDeduct(request.getOrderItemList())) {
             throw new ExceededQuantityException("Not enough inventory.");
         }
+
+        orderRecordRepository.save(orderRecord);
+
+        return orderRecord;
+    }
+
+    
+
+    public List<OrderRecordDto> getAllOrders() {
+        return orderRecordRepository.findAll()
+                .stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    public Optional<OrderRecordDto> getOrderById(Long id) {
+        return orderRecordRepository.findById(id).map(this::toDto);
+    }
+
+    @Transactional
+    public void deleteOrder(Long id) {
+        OrderRecord orderRecord = orderRecordRepository.findOrderRecordWithItemsById(id)
+                .orElseThrow(() -> new IllegalArgumentException("OrderRecord not found"));
+
+        if (orderRecord.getOrderItemList() != null && !orderRecord.getOrderItemList().isEmpty()) {
+            List<UpsertOrderItemRequest> restoreRequests = orderRecord.getOrderItemList().stream()
+                    .map(item -> new UpsertOrderItemRequest(item.getId(), item.getQuantity(), item.getPrice(), item.getProduct().getId()))
+                    .collect(Collectors.toList());
+            productCacheSingletonService.restore(restoreRequests);
+        }
+
+        orderRecordRepository.deleteById(id);
+    }
+
+    private OrderRecordDto toDto(OrderRecord or) {
+        Client c = or.getClient();
+        Long clientId = c != null ? c.getId() : null;
+        String clientName = c != null ? c.getCompanyName() : null;
+        return new OrderRecordDto(
+                or.getId(),
+                or.getOrderDate(),
+                or.getDeliveryDate(),
+                or.getStatus(),
+                or.getOrderItemList(),
+                clientId,
+                clientName
+        );
     }
 
     @Transactional
     public OrderRecord updateOrderRecord(Long id, UpsertOrderRecordRequest request) throws ExceededQuantityException {
+        if (request.getClientId() == null || request.getOrderItemList() == null || request.getOrderItemList().isEmpty() || request.getDeliveryDate() == null) {
+            throw new IllegalArgumentException("Invalid order record request");
+        }
+
         OrderRecord orderRecord = orderRecordRepository.findOrderRecordWithItemsById(id).orElseThrow(() -> new IllegalArgumentException("OrderRecord not found"));
         if(!orderRecord.getClient().getId().equals(request.getClientId())) {
             orderRecord.setClient(clientRepository.findById(request.getClientId()).orElseThrow(() -> new IllegalArgumentException("Client not found")));
@@ -92,38 +156,63 @@ public class OrderRecordService {
             } else {
                 OrderItem orderItem = orderItemsById.get(upsertOrderItemRequest.getOrderItemId());
                 if(orderItem == null) throw new IllegalArgumentException("OrderItem not found");
-                if(upsertOrderItemRequest.getQuantity() - orderItem.getQuantity() > 0) {
+                double diff = upsertOrderItemRequest.getQuantity() - orderItem.getQuantity();
+                if(diff > 0) {
                     UpsertOrderItemRequest diffRequest = new UpsertOrderItemRequest(
                             upsertOrderItemRequest.getOrderItemId(),
-                            upsertOrderItemRequest.getQuantity() - orderItem.getQuantity(),
+                            diff,
                             upsertOrderItemRequest.getPrice(),
                             upsertOrderItemRequest.getProductId()
                     );
                     upsertOrderItemRequests.add(diffRequest);
+                } else if(diff < 0) {
+                    productCacheSingletonService.restore(List.of(new UpsertOrderItemRequest(
+                            upsertOrderItemRequest.getOrderItemId(),
+                            -diff,
+                            upsertOrderItemRequest.getPrice(),
+                            upsertOrderItemRequest.getProductId()
+                    )));
                 }
                 orderItem.setQuantity(upsertOrderItemRequest.getQuantity());
                 orderItem.setPrice(upsertOrderItemRequest.getPrice());
             }
             orderItemIdsInRequest.add(upsertOrderItemRequest.getOrderItemId());
         }
+        List<OrderItem> removedItems = orderRecord.getOrderItemList().stream()
+                .filter(orderItem -> orderItem.getId() != null && !orderItemIdsInRequest.contains(orderItem.getId()))
+                .collect(Collectors.toList());
+
+        if(!removedItems.isEmpty()) {
+            List<UpsertOrderItemRequest> restoreRequests = removedItems.stream()
+                    .map(item -> new UpsertOrderItemRequest(item.getId(), item.getQuantity(), item.getPrice(), item.getProduct().getId()))
+                    .collect(Collectors.toList());
+            productCacheSingletonService.restore(restoreRequests);
+        }
+
         orderRecord.getOrderItemList().removeIf(orderItem -> orderItem.getId() != null && !orderItemIdsInRequest.contains(orderItem.getId()));
 
-        if(productCacheSingletonService.checkAndDeduct(upsertOrderItemRequests)) {
-            OrderRecord orderRecordToUpdate = orderRecordRepository.save(orderRecord);
-            return orderRecordToUpdate;
-        } else {
+        if(!productCacheSingletonService.checkAndDeduct(upsertOrderItemRequests)) {
             throw new ExceededQuantityException("Not enough inventory.");
         }
+
+        OrderRecord orderRecordToUpdate = orderRecordRepository.save(orderRecord);
+
+        return orderRecordToUpdate;
     }
 
-    public Map<Date, Map<Client, List<OrderRecord>>> getConfirmedOrdersByDateAndClient(Date dateFrom, Date dateTo) {
+    public Map<Date, List<ClientOrdersDTO>> getConfirmedOrdersByDateAndClient(Date dateFrom, Date dateTo) {
         List<OrderRecord> confirmedOrders = orderRecordRepository.findConfirmedByDeliveryDateBetween(dateFrom, dateTo);
-        Map<Client, List<OrderRecord>> recordsByClient = confirmedOrders.stream()
-                .collect(Collectors.groupingBy(OrderRecord::getClient));
         return confirmedOrders.stream()
-                .collect(Collectors.groupingBy(OrderRecord::getDeliveryDate, Collectors.groupingBy(OrderRecord::getClient, Collectors.toList())));
+                .collect(Collectors.groupingBy(OrderRecord::getDeliveryDate))
+                .entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> entry.getValue().stream()
+                                .collect(Collectors.groupingBy(OrderRecord::getClient))
+                                .entrySet().stream()
+                                .map(e -> new ClientOrdersDTO(e.getKey(), e.getValue()))
+                                .collect(Collectors.toList())
+                ));
     }
-
-
 
 }

@@ -1,20 +1,24 @@
 package pl.inz.zamowieniabackend.controllers;
 
-import jakarta.annotation.security.RolesAllowed;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.config.JwtUtils;
 import pl.inz.zamowieniabackend.entities.User;
+import pl.inz.zamowieniabackend.enums.Role;
 import pl.inz.zamowieniabackend.repositories.UserRepository;
 import pl.inz.zamowieniabackend.requests.ChangePasswordRequest;
+import pl.inz.zamowieniabackend.requests.LoginRequest;
 import pl.inz.zamowieniabackend.requests.SignupRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import pl.inz.zamowieniabackend.services.UserService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,51 +32,53 @@ public class AuthController {
     private final JwtUtils jwtUtils;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserService userService;
 
     @PostMapping("/login")
-    public ResponseEntity<?> authenticateUser(@RequestBody Map<String, String> loginRequest) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(loginRequest.get("username"), loginRequest.get("password")));
-
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        String jwt = jwtUtils.generateJwtToken(authentication);
-        User user = userRepository.findByUsername(loginRequest.get("username")).orElseThrow();
+    public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
+        System.out.println(loginRequest);
         HashMap<String, Object> map = new HashMap<>();
-        map.put("token", jwt);
-        map.put("temporaryPassword", user.isTemporaryPassword());
+        try{
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+            System.out.println(authentication);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            String jwt = jwtUtils.generateJwtToken(authentication);
+            User user = userRepository.findByUsername(loginRequest.getUsername()).orElseThrow();
+
+            map.put("token", jwt);
+            map.put("temporaryPassword", user.isTemporaryPassword());
+        } catch (BadCredentialsException e) {
+            System.out.println(e);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+        }
 
         return ResponseEntity.ok(map);
     }
 
     @PostMapping("/register")
-    //@RolesAllowed("ADMIN")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> registerUser(@RequestBody SignupRequest signupRequest) {
-        if (userRepository.findByUsername(signupRequest.getUsername()).isPresent()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Error: Username is already taken!"));
+        try {
+            userService.createUser(signupRequest);
+            return ResponseEntity.ok(Map.of("message", "User registered successfully!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
-
-        User user = new User();
-        user.setUsername(signupRequest.getUsername());
-        user.setPassword(passwordEncoder.encode(signupRequest.getPassword()));
-        user.setRole(signupRequest.getRole() != null ? signupRequest.getRole() : User.Role.ROLE_TRADER);
-        user.setTemporaryPassword(false);
-
-        userRepository.save(user);
-
-        return ResponseEntity.ok(Map.of("message", "User registered successfully!"));
     }
 
     @PostMapping("/resetpassword/{id}")
-    //@RolesAllowed("ADMIN")
-    public ResponseEntity<?> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> resetPasswordRequest) {
-        User user = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        if(!resetPasswordRequest.containsKey("newPassword") || !resetPasswordRequest.containsKey("confirmPassword")) throw new IllegalArgumentException("Missing required fields");
-        if(passwordEncoder.matches(resetPasswordRequest.get("newPassword"), user.getPassword())) throw new IllegalArgumentException("New password cannot be the same as the old password");
-
-        user.setTemporaryPassword(true);
-        user.setPassword(passwordEncoder.encode(resetPasswordRequest.get("newPassword")));
-        return ResponseEntity.ok(Map.of("message", "Password reset successfully!"));
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> resetPassword(@PathVariable Long id, @RequestBody String password) {
+        try {
+            if(password.isEmpty()) {
+                return ResponseEntity.badRequest().body("Password is empty");
+            }
+            userService.resetPassword(id, password);
+            return ResponseEntity.ok(Map.of("message", "Password reset successfully!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     @PostMapping("/changepassword")
