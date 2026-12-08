@@ -1,6 +1,6 @@
 package pl.inz.zamowieniabackend.services;
 
-import pl.inz.zamowieniabackend.summaries.*;
+import pl.inz.zamowieniabackend.dtos.*;
 
 import java.time.LocalDate;
 import java.util.List;

@@ -3,6 +3,7 @@ package pl.inz.zamowieniabackend.controllers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.entities.User;
 import pl.inz.zamowieniabackend.requests.SignupRequest;
@@ -52,7 +53,15 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<?> deleteUser(@PathVariable Long id, Authentication authentication) {
+        if (authentication != null) {
+            boolean isSelf = userService.findById(id)
+                    .map(u -> u.getUsername().equals(authentication.getName()))
+                    .orElse(false);
+            if (isSelf) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Cannot delete the currently logged-in user."));
+            }
+        }
         userService.deleteUser(id);
         return ResponseEntity.ok(Map.of("message", "User deleted successfully!"));
     }

@@ -1,6 +1,7 @@
 package pl.inz.zamowieniabackend.summaries;
 
-import java.sql.Date;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
-public record ProductDailySalesSummary(Date date, Double quantity, Double price){
+public record ProductDailySalesSummary(LocalDate date, BigDecimal quantity, BigDecimal price){
 }

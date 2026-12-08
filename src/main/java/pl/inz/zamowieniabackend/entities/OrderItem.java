@@ -3,6 +3,8 @@ package pl.inz.zamowieniabackend.entities;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity
 @Getter
 @Setter
@@ -14,8 +16,8 @@ public class OrderItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Double quantity;
-    private Double price;
+    private BigDecimal quantity;
+    private BigDecimal price;
 
     @ManyToOne(cascade = CascadeType.MERGE)
     private Product product;

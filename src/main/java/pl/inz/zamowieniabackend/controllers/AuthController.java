@@ -12,7 +12,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.config.JwtUtils;
 import pl.inz.zamowieniabackend.entities.User;
-import pl.inz.zamowieniabackend.enums.Role;
 import pl.inz.zamowieniabackend.repositories.UserRepository;
 import pl.inz.zamowieniabackend.requests.ChangePasswordRequest;
 import pl.inz.zamowieniabackend.requests.LoginRequest;
@@ -49,7 +48,6 @@ public class AuthController {
             map.put("token", jwt);
             map.put("temporaryPassword", user.isTemporaryPassword());
         } catch (BadCredentialsException e) {
-            System.out.println(e);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
         }
 
@@ -85,10 +83,12 @@ public class AuthController {
     public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest changePasswordRequest) {
         User user = userRepository.findByUsername(changePasswordRequest.getUsername()).orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if(passwordEncoder.matches(changePasswordRequest.getOldPassword(), user.getPassword())) throw new IllegalArgumentException("Old password is incorrect");
+        if(!passwordEncoder.matches(changePasswordRequest.getOldPassword(), user.getPassword())) throw new IllegalArgumentException("Old password is incorrect");
         if(!changePasswordRequest.getNewPassword().equals(changePasswordRequest.getConfirmPassword())) throw new IllegalArgumentException("New password and confirmation do not match");
 
         user.setPassword(passwordEncoder.encode(changePasswordRequest.getNewPassword()));
+        user.setTemporaryPassword(false);
+        userRepository.save(user);
         return ResponseEntity.ok(Map.of("message", "Password changed successfully!"));
     }
 }

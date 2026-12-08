@@ -11,7 +11,8 @@ import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
-import java.sql.Date;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,6 +75,15 @@ class ProductServiceUnitTest {
     }
 
     @Test
+    void getById_ShouldReturnEmpty_WhenNotExists() {
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Optional<Product> result = productService.getById(99L);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     void create_ShouldSaveProduct() {
         when(productRepository.save(product)).thenReturn(product);
 
@@ -95,6 +105,16 @@ class ProductServiceUnitTest {
         assertTrue(result.isPresent());
         assertEquals(1L, result.get().getId());
         assertEquals("Updated Name", result.get().getName());
+    }
+
+    @Test
+    void update_ShouldReturnEmpty_WhenNotExists() {
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Optional<Product> result = productService.update(99L, new Product());
+
+        assertTrue(result.isEmpty());
+        verify(productRepository, never()).save(any());
     }
 
     @Test
@@ -121,10 +141,19 @@ class ProductServiceUnitTest {
     }
 
     @Test
+    void delete_ShouldReturnEmpty_WhenNotExists() {
+        when(productRepository.existsById(99L)).thenReturn(false);
+
+        Optional<String> result = productService.delete(99L);
+
+        assertTrue(result.isEmpty());
+        verify(productRepository, never()).deleteById(any());
+    }
+
+    @Test
     void bulkDelete_ShouldWorkCorrectly() {
         List<Long> ids = Arrays.asList(1L, 2L);
         Product p1 = new Product(); p1.setId(1L); p1.setActive(true);
-        // p2 doesn't have order items, so it's not in the list returned by findProductsWithOrderItems
         when(productRepository.findProductsWithOrderItems(ids)).thenReturn(List.of(p1));
 
         String result = productService.bulkDelete(ids);
@@ -138,16 +167,26 @@ class ProductServiceUnitTest {
 
     @Test
     void getDailyQuantities_ShouldReturnMap_WhenExists() {
-        Date date = new Date(System.currentTimeMillis());
-        ProductDailySalesSummary summary = new ProductDailySalesSummary(date, 10.0, 100.0);
-        Map<Date, ProductDailySalesSummary> expectedMap = Map.of(date, summary);
+        LocalDate date = LocalDate.now();
+        ProductDailySalesSummary summary = new ProductDailySalesSummary(date, BigDecimal.valueOf(10.0), BigDecimal.valueOf(100.0));
+        Map<LocalDate, ProductDailySalesSummary> expectedMap = Map.of(date, summary);
 
         when(productRepository.existsById(1L)).thenReturn(true);
         when(orderItemRepository.findDailyQuantityForProductAsMap(1L)).thenReturn(expectedMap);
 
-        Optional<Map<Date, ProductDailySalesSummary>> result = productService.getDailyQuantities(1L);
+        Optional<Map<LocalDate, ProductDailySalesSummary>> result = productService.getDailyQuantities(1L);
 
         assertTrue(result.isPresent());
         assertEquals(expectedMap, result.get());
+    }
+
+    @Test
+    void getDailyQuantities_ShouldReturnEmpty_WhenNotExists() {
+        when(productRepository.existsById(99L)).thenReturn(false);
+
+        Optional<Map<LocalDate, ProductDailySalesSummary>> result = productService.getDailyQuantities(99L);
+
+        assertTrue(result.isEmpty());
+        verifyNoInteractions(orderItemRepository);
     }
 }

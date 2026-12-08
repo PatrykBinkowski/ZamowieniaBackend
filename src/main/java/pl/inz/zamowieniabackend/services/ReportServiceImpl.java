@@ -2,27 +2,28 @@ package pl.inz.zamowieniabackend.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import pl.inz.zamowieniabackend.entities.OrderItem;
+import pl.inz.zamowieniabackend.dtos.*;
 import pl.inz.zamowieniabackend.entities.OrderRecord;
+import pl.inz.zamowieniabackend.enums.OrderStatus;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
-import pl.inz.zamowieniabackend.repositories.ProductRepository;
-import pl.inz.zamowieniabackend.summaries.*;
+import pl.inz.zamowieniabackend.summaries.ProductProfitSummary;
 
 import java.math.BigDecimal;
-import java.sql.Date;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService {
 
-    private final ProductRepository productRepository;
+    private static final List<OrderStatus> SALES_STATUSES = List.of(OrderStatus.CONFIRMED, OrderStatus.DELIVERED);
+
     private final OrderRecordRepository orderRecordRepository;
 
     @Override
@@ -35,81 +36,49 @@ public class ReportServiceImpl implements ReportService {
     @Override
     public ReportSummaryDTO getSummary(LocalDate dateFrom, LocalDate dateTo) {
         validateDateRange(dateFrom, dateTo);
-        Date sqlFrom = dateFrom != null ? Date.valueOf(dateFrom) : Date.valueOf(LocalDate.of(1970, 1, 1));
-        Date sqlTo = dateTo != null ? Date.valueOf(dateTo) : Date.valueOf(LocalDate.now().plusYears(100));
+        LocalDate from = resolveFrom(dateFrom, dateTo);
+        LocalDate to = resolveTo(dateFrom, dateTo);
 
-        List<ProductProfitSummary> summaries = orderRecordRepository.findProductProfitFromDeliveryDateBetween(sqlFrom, sqlTo);
-
-        double totalRevenue = summaries.stream().mapToDouble(ProductProfitSummary::revenue).sum();
-        double totalProfit = summaries.stream().mapToDouble(ProductProfitSummary::profit).sum();
-
-        List<OrderRecord> orders = orderRecordRepository.findConfirmedByDeliveryDateBetween(sqlFrom, sqlTo);
-        int orderCount = orders.size();
+        List<OrderRecord> salesOrders = orderRecordRepository.findByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to);
 
         ReportSummaryDTO dto = new ReportSummaryDTO();
-        dto.setDateFrom(dateFrom != null ? Date.from(dateFrom.atStartOfDay(ZoneId.systemDefault()).toInstant()) : null);
-        dto.setDateTo(dateTo != null ? Date.from(dateTo.atStartOfDay(ZoneId.systemDefault()).toInstant()) : null);
-        dto.setTotalSales(BigDecimal.valueOf(totalRevenue));
-        dto.setTotalProfit(BigDecimal.valueOf(totalProfit));
-        dto.setOrderCount(orderCount);
-
+        dto.setDateFrom(from);
+        dto.setDateTo(to);
+        dto.setTotalSales(money(sumSales(salesOrders)));
+        dto.setTotalProfit(money(sumProfit(salesOrders)));
+        dto.setOrderCount(salesOrders.size());
         return dto;
     }
 
     @Override
     public List<DailySalesReportDTO> getSalesByDay(LocalDate dateFrom, LocalDate dateTo) {
         validateDateRange(dateFrom, dateTo);
-        Date sqlFrom = dateFrom != null ? Date.valueOf(dateFrom) : Date.valueOf(LocalDate.of(1970, 1, 1));
-        Date sqlTo = dateTo != null ? Date.valueOf(dateTo) : Date.valueOf(LocalDate.now().plusYears(100));
+        LocalDate from = resolveFrom(dateFrom, dateTo);
+        LocalDate to = resolveTo(dateFrom, dateTo);
 
-        List<OrderRecord> orders = orderRecordRepository.findConfirmedByDeliveryDateBetween(sqlFrom, sqlTo);
-
-        Map<LocalDate, Double> salesByDay = orders.stream()
-                .collect(Collectors.groupingBy(
-                        order -> order.getDeliveryDate().toLocalDate(),
-                        Collectors.summingDouble(order -> order.getOrderItemList().stream()
-                                .mapToDouble(item -> item.getPrice() * item.getQuantity()).sum())
-                ));
-
-        Map<LocalDate, Long> orderCountByDay = orders.stream()
-                .collect(Collectors.groupingBy(
-                        order -> order.getDeliveryDate().toLocalDate(),
-                        Collectors.counting()
-                ));
-
-        return salesByDay.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .map(entry -> {
-                    DailySalesReportDTO dto = new DailySalesReportDTO();
-                    dto.setDate(entry.getKey());
-                    dto.setSales(BigDecimal.valueOf(entry.getValue()));
-                    dto.setOrderCount(orderCountByDay.getOrDefault(entry.getKey(), 0L).intValue());
-                    return dto;
-                })
-                .collect(Collectors.toList());
+        return buildDailySeries(
+                orderRecordRepository.findByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to),
+                orderRecordRepository.findOpenByDeliveryDateBetween(from, to));
     }
 
     @Override
     public List<DailyProfitReportDTO> getProfitByDay(LocalDate dateFrom, LocalDate dateTo) {
         validateDateRange(dateFrom, dateTo);
-        Date sqlFrom = dateFrom != null ? Date.valueOf(dateFrom) : Date.valueOf(LocalDate.of(1970, 1, 1));
-        Date sqlTo = dateTo != null ? Date.valueOf(dateTo) : Date.valueOf(LocalDate.now().plusYears(100));
+        LocalDate from = resolveFrom(dateFrom, dateTo);
+        LocalDate to = resolveTo(dateFrom, dateTo);
 
-        List<OrderRecord> orders = orderRecordRepository.findConfirmedByDeliveryDateBetween(sqlFrom, sqlTo);
+        List<OrderRecord> salesOrders = orderRecordRepository.findByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to);
 
-        Map<LocalDate, Double> profitByDay = orders.stream()
-                .collect(Collectors.groupingBy(
-                        order -> order.getDeliveryDate().toLocalDate(),
-                        Collectors.summingDouble(order -> order.getOrderItemList().stream()
-                                .mapToDouble(item -> (item.getPrice() - item.getProduct().getPurchasePrice()) * item.getQuantity()).sum())
-                ));
+        Map<LocalDate, BigDecimal> profitByDay = new TreeMap<>();
+        for (OrderRecord order : salesOrders) {
+            profitByDay.merge(order.getDeliveryDate(), orderProfit(order), BigDecimal::add);
+        }
 
         return profitByDay.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
                 .map(entry -> {
                     DailyProfitReportDTO dto = new DailyProfitReportDTO();
                     dto.setDate(entry.getKey());
-                    dto.setProfit(BigDecimal.valueOf(entry.getValue()));
+                    dto.setProfit(money(entry.getValue()));
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -118,10 +87,11 @@ public class ReportServiceImpl implements ReportService {
     @Override
     public List<ProductProfitReportDTO> getProductProfitability(LocalDate dateFrom, LocalDate dateTo) {
         validateDateRange(dateFrom, dateTo);
-        Date sqlFrom = dateFrom != null ? Date.valueOf(dateFrom) : Date.valueOf(LocalDate.of(1970, 1, 1));
-        Date sqlTo = dateTo != null ? Date.valueOf(dateTo) : Date.valueOf(LocalDate.now().plusYears(100));
+        LocalDate from = resolveFrom(dateFrom, dateTo);
+        LocalDate to = resolveTo(dateFrom, dateTo);
 
-        List<ProductProfitSummary> summaries = productRepository.findProductProfitFromDeliveryDateBetween(sqlFrom, sqlTo);
+        List<ProductProfitSummary> summaries =
+                orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to);
 
         return summaries.stream()
                 .map(s -> {
@@ -129,9 +99,9 @@ public class ReportServiceImpl implements ReportService {
                     dto.setProductId(s.productId().intValue());
                     dto.setProductName(s.productName());
                     dto.setQuantitySold(s.quantitySold().intValue());
-                    dto.setRevenue(BigDecimal.valueOf(s.revenue()));
-                    dto.setCost(BigDecimal.valueOf(s.cost()));
-                    dto.setProfit(BigDecimal.valueOf(s.profit()));
+                    dto.setRevenue(money(s.revenue()));
+                    dto.setCost(money(s.cost()));
+                    dto.setProfit(money(s.revenue().subtract(s.cost())));
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -155,19 +125,95 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     public ReportDashboardDTO getDashboardReport(LocalDate dateFrom, LocalDate dateTo) {
-        ReportSummaryDTO summary = getSummary(dateFrom, dateTo);
-        List<DailySalesReportDTO> salesByDay = getSalesByDay(dateFrom, dateTo);
-        List<ProductProfitReportDTO> mostProfitable = getMostProfitableProducts(dateFrom, dateTo, 5);
+        validateDateRange(dateFrom, dateTo);
+        LocalDate from = resolveFrom(dateFrom, dateTo);
+        LocalDate to = resolveTo(dateFrom, dateTo);
+
+        List<OrderRecord> salesOrders = orderRecordRepository.findByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to);
+        List<OrderRecord> open = orderRecordRepository.findOpenByDeliveryDateBetween(from, to);
 
         ReportDashboardDTO dashboard = new ReportDashboardDTO();
-        dashboard.setDateFrom(summary.getDateFrom());
-        dashboard.setDateTo(summary.getDateTo());
-        dashboard.setTotalSales(summary.getTotalSales());
-        dashboard.setTotalProfit(summary.getTotalProfit());
-        dashboard.setOrderCount(summary.getOrderCount());
-        dashboard.setSalesByDay(salesByDay);
-        dashboard.setMostProfitableProducts(mostProfitable);
+        dashboard.setDateFrom(from);
+        dashboard.setDateTo(to);
+        dashboard.setTotalSales(money(sumSales(salesOrders)));
+        dashboard.setTotalProfit(money(sumProfit(salesOrders)));
+        dashboard.setOrderCount(salesOrders.size());
+        dashboard.setPendingSales(money(sumSales(open)));
+        dashboard.setPendingOrderCount(open.size());
+        dashboard.setSalesByDay(buildDailySeries(salesOrders, open));
+        dashboard.setMostProfitableProducts(getMostProfitableProducts(from, to, 5));
 
         return dashboard;
+    }
+
+    private List<DailySalesReportDTO> buildDailySeries(List<OrderRecord> salesOrders, List<OrderRecord> open) {
+        Map<LocalDate, DailySalesReportDTO> series = new TreeMap<>();
+
+        for (OrderRecord order : salesOrders) {
+            DailySalesReportDTO day = series.computeIfAbsent(order.getDeliveryDate(), this::emptyDay);
+            day.setConfirmedSales(day.getConfirmedSales().add(orderSales(order)));
+            day.setConfirmedOrderCount(day.getConfirmedOrderCount() + 1);
+        }
+
+        for (OrderRecord order : open) {
+            DailySalesReportDTO day = series.computeIfAbsent(order.getDeliveryDate(), this::emptyDay);
+            day.setPendingSales(day.getPendingSales().add(orderSales(order)));
+            day.setPendingOrderCount(day.getPendingOrderCount() + 1);
+        }
+
+        return new ArrayList<>(series.values());
+    }
+
+    private DailySalesReportDTO emptyDay(LocalDate date) {
+        DailySalesReportDTO dto = new DailySalesReportDTO();
+        dto.setDate(date);
+        dto.setConfirmedSales(money(BigDecimal.ZERO));
+        dto.setPendingSales(money(BigDecimal.ZERO));
+        return dto;
+    }
+
+    private BigDecimal orderSales(OrderRecord order) {
+        return order.getOrderItemList().stream()
+                .map(item -> item.getPrice().multiply(item.getQuantity()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal orderProfit(OrderRecord order) {
+        return order.getOrderItemList().stream()
+                .map(item -> item.getPrice().subtract(item.getProduct().getPurchasePrice())
+                        .multiply(item.getQuantity()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal sumSales(List<OrderRecord> orders) {
+        return orders.stream().map(this::orderSales).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal sumProfit(List<OrderRecord> orders) {
+        return orders.stream().map(this::orderProfit).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private LocalDate resolveFrom(LocalDate dateFrom, LocalDate dateTo) {
+        if (dateFrom != null) {
+            return dateFrom;
+        }
+        if (dateTo == null) {
+            return LocalDate.now().withDayOfMonth(1);
+        }
+        return LocalDate.of(1970, 1, 1);
+    }
+
+    private LocalDate resolveTo(LocalDate dateFrom, LocalDate dateTo) {
+        if (dateTo != null) {
+            return dateTo;
+        }
+        if (dateFrom == null) {
+            return LocalDate.now();
+        }
+        return LocalDate.now().plusYears(100);
+    }
+
+    private BigDecimal money(BigDecimal value) {
+        return value.setScale(2, RoundingMode.HALF_UP);
     }
 }

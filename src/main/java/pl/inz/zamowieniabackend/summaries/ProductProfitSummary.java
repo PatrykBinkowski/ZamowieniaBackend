@@ -1,10 +1,11 @@
 package pl.inz.zamowieniabackend.summaries;
 
+import java.math.BigDecimal;
+
 public record ProductProfitSummary(
         Long productId,
         String productName,
-        Double quantitySold,
-        Double revenue,
-        Double cost,
-        Double profit) {
+        BigDecimal quantitySold,
+        BigDecimal revenue,
+        BigDecimal cost) {
 }

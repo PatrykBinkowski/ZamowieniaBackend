@@ -1,4 +1,4 @@
-package pl.inz.zamowieniabackend.summaries;
+package pl.inz.zamowieniabackend.dtos;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -8,8 +8,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class DailySalesReportDTO {
+public class DailyProfitReportDTO {
     private LocalDate date;
-    private BigDecimal sales;
-    private int orderCount;
+    private BigDecimal profit;
 }

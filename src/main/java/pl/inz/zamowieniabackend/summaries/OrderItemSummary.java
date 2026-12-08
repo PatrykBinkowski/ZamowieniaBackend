@@ -1,4 +1,6 @@
 package pl.inz.zamowieniabackend.summaries;
 
-public record OrderItemSummary(long id, long orderRecordId, long productId, double quantity, double price) {
+import java.math.BigDecimal;
+
+public record OrderItemSummary(long id, long orderRecordId, long productId, BigDecimal quantity, BigDecimal price) {
 }

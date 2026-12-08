@@ -1,7 +1,7 @@
-package pl.inz.zamowieniabackend.summaries;
+package pl.inz.zamowieniabackend.dtos;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDate;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -10,8 +10,8 @@ import lombok.Setter;
 @Setter
 public class ReportSummaryDTO {
 
-    private Date dateFrom;
-    private Date dateTo;
+    private LocalDate dateFrom;
+    private LocalDate dateTo;
     private BigDecimal totalSales;
     private BigDecimal totalProfit;
     private int orderCount;

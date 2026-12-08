@@ -8,7 +8,7 @@ import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
-import java.sql.Date;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +78,7 @@ public class ProductService {
         return "Deleted " + productIdsToDelete.size() + " products and " + (products.size()) + " deactivated";
     }
 
-    public Optional<Map<Date, ProductDailySalesSummary>> getDailyQuantities(Long id) {
+    public Optional<Map<LocalDate, ProductDailySalesSummary>> getDailyQuantities(Long id) {
         if (!productRepository.existsById(id)) {
             return Optional.empty();
         }

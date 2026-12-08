@@ -6,16 +6,16 @@ import lombok.NoArgsConstructor;
 import pl.inz.zamowieniabackend.entities.OrderItem;
 import pl.inz.zamowieniabackend.enums.OrderStatus;
 
-import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class OrderRecordDto {
+public class OrderRecordDTO {
     private Long id;
-    private Date orderDate;
-    private Date deliveryDate;
+    private LocalDate orderDate;
+    private LocalDate deliveryDate;
     private OrderStatus status;
     private List<OrderItem> orderItemList;
     private Long clientId;

@@ -10,6 +10,7 @@ import java.util.List;
 @Setter
 @RequiredArgsConstructor
 @ToString(exclude = {"orderRecordList"})
+@EqualsAndHashCode(exclude = {"orderRecordList"})
 public class Client {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,8 +24,10 @@ public class Client {
     private String city;
     private String zipCode;
     private String nip;
+    @com.fasterxml.jackson.annotation.JsonProperty("isActive")
     private boolean isActive = true;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @OneToMany(mappedBy = "client", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<OrderRecord> orderRecordList;
 }

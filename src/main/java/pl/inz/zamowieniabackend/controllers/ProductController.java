@@ -8,7 +8,7 @@ import pl.inz.zamowieniabackend.services.ProductService;
 import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
 import java.net.URI;
-import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -62,7 +62,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}/daily-quantities")
-    public ResponseEntity<Map<Date, ProductDailySalesSummary>> getDailyQuantities(@PathVariable Long id) {
+    public ResponseEntity<Map<LocalDate, ProductDailySalesSummary>> getDailyQuantities(@PathVariable Long id) {
         return productService.getDailyQuantities(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

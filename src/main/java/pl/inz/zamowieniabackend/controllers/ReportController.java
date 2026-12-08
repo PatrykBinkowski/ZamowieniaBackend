@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.inz.zamowieniabackend.services.ReportService;
-import pl.inz.zamowieniabackend.summaries.*;
+import pl.inz.zamowieniabackend.dtos.*;
 
 import java.time.LocalDate;
 import java.util.List;
