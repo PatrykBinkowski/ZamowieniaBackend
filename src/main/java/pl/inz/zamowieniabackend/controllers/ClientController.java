@@ -1,17 +1,14 @@
 package pl.inz.zamowieniabackend.controllers;
 
-import jakarta.annotation.security.RolesAllowed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pl.inz.zamowieniabackend.dtos.ClientDTO;
 import pl.inz.zamowieniabackend.entities.Client;
-import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.ClientRepository;
 import pl.inz.zamowieniabackend.services.ClientService;
-import pl.inz.zamowieniabackend.summaries.ClientSummary;
 
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -29,7 +26,7 @@ public class ClientController {
 
     // Standalone endpoint returning clients without order records
     @GetMapping("/basic")
-    public List<ClientSummary> getAllBasic() {
+    public List<ClientDTO> getAllBasic() {
         return clientRepository.findAllProjectedBy();
     }
 

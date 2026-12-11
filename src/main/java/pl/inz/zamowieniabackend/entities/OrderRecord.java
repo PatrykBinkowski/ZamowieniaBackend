@@ -2,7 +2,10 @@ package pl.inz.zamowieniabackend.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.hibernate.proxy.HibernateProxy;
 import pl.inz.zamowieniabackend.enums.OrderStatus;
 
@@ -14,7 +17,7 @@ import java.util.Objects;
 @Getter
 @Setter
 @RequiredArgsConstructor
-@ToString(exclude = {"client", "orderItemList"})
+@ToString
 public class OrderRecord {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

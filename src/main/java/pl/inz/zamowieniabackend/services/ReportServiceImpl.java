@@ -6,7 +6,6 @@ import pl.inz.zamowieniabackend.dtos.*;
 import pl.inz.zamowieniabackend.entities.OrderRecord;
 import pl.inz.zamowieniabackend.enums.OrderStatus;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
-import pl.inz.zamowieniabackend.summaries.ProductProfitSummary;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -90,10 +89,10 @@ public class ReportServiceImpl implements ReportService {
         LocalDate from = resolveFrom(dateFrom, dateTo);
         LocalDate to = resolveTo(dateFrom, dateTo);
 
-        List<ProductProfitSummary> summaries =
+        List<ProductProfitDTO> profits =
                 orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(SALES_STATUSES, from, to);
 
-        return summaries.stream()
+        return profits.stream()
                 .map(s -> {
                     ProductProfitReportDTO dto = new ProductProfitReportDTO();
                     dto.setProductId(s.productId().intValue());

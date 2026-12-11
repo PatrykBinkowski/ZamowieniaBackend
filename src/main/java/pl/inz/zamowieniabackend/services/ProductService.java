@@ -3,10 +3,10 @@ package pl.inz.zamowieniabackend.services;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import pl.inz.zamowieniabackend.dtos.ProductDailySalesDTO;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
-import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -78,7 +78,7 @@ public class ProductService {
         return "Deleted " + productIdsToDelete.size() + " products and " + (products.size()) + " deactivated";
     }
 
-    public Optional<Map<LocalDate, ProductDailySalesSummary>> getDailyQuantities(Long id) {
+    public Optional<Map<LocalDate, ProductDailySalesDTO>> getDailyQuantities(Long id) {
         if (!productRepository.existsById(id)) {
             return Optional.empty();
         }

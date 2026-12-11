@@ -4,8 +4,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import pl.inz.zamowieniabackend.dtos.ProductProfitDTO;
 import pl.inz.zamowieniabackend.entities.Product;
-import pl.inz.zamowieniabackend.summaries.ProductProfitSummary;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -38,10 +38,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("SELECT DISTINCT p FROM Product p JOIN OrderItem oi ON p.id = oi.product.id WHERE p.id IN :ids")
     List<Product> findProductsWithOrderItems(List<Long> ids);
 
-    @Query("SELECT new pl.inz.zamowieniabackend.summaries.ProductProfitSummary(p.id, p.name, SUM(oi.quantity), SUM(oi.price * oi.quantity), SUM(p.purchasePrice * oi.quantity)) " +
+    @Query("SELECT new pl.inz.zamowieniabackend.dtos.ProductProfitDTO(p.id, p.name, SUM(oi.quantity), SUM(oi.price * oi.quantity), SUM(p.purchasePrice * oi.quantity)) " +
             "FROM OrderRecord or JOIN OrderItem oi ON or.id = oi.orderRecord.id " +
             "JOIN Product p ON oi.product.id = p.id " +
             "WHERE or.deliveryDate BETWEEN :deliveryDateAfter AND :deliveryDateBefore " +
             "GROUP BY p.id, p.name")
-    List<ProductProfitSummary> findProductProfitFromDeliveryDateBetween(LocalDate deliveryDateAfter, LocalDate deliveryDateBefore);
+    List<ProductProfitDTO> findProductProfitFromDeliveryDateBetween(LocalDate deliveryDateAfter, LocalDate deliveryDateBefore);
 }

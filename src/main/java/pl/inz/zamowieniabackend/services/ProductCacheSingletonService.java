@@ -5,11 +5,11 @@ import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.annotation.Scope;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import pl.inz.zamowieniabackend.dtos.ProductQuantityDTO;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 import pl.inz.zamowieniabackend.requests.UpsertOrderItemRequest;
-import pl.inz.zamowieniabackend.summaries.ProductQuantitySummary;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -39,7 +39,7 @@ public class ProductCacheSingletonService {
 
     private void buildCache() {
         List<Product> products = productRepository.findAll();
-        Map<Long, ProductQuantitySummary> recordItemRetrievals = orderRecordRepository.findRecordItemsFromOpenAndConfirmedOrdersAsMap();
+        Map<Long, ProductQuantityDTO> recordItemRetrievals = orderRecordRepository.findRecordItemsFromOpenAndConfirmedOrdersAsMap();
         System.out.println(recordItemRetrievals);
         for (Product product : products) {
             if(recordItemRetrievals.containsKey(product.getId())) {

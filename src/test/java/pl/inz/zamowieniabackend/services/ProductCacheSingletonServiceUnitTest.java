@@ -6,11 +6,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.inz.zamowieniabackend.dtos.ProductQuantityDTO;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
 import pl.inz.zamowieniabackend.requests.UpsertOrderItemRequest;
-import pl.inz.zamowieniabackend.summaries.ProductQuantitySummary;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -129,11 +129,11 @@ class ProductCacheSingletonServiceUnitTest {
         product.setId(productId);
         product.setInventoryQuantity(BigDecimal.valueOf(20.0));
 
-        ProductQuantitySummary summary = new ProductQuantitySummary(productId, BigDecimal.valueOf(5.0));
+        ProductQuantityDTO quantityDTO = new ProductQuantityDTO(productId, BigDecimal.valueOf(5.0));
 
         when(productRepository.findAll()).thenReturn(List.of(product));
         when(orderRecordRepository.findRecordItemsFromOpenAndConfirmedOrdersAsMap())
-                .thenReturn(Map.of(productId, summary));
+                .thenReturn(Map.of(productId, quantityDTO));
 
         service.forceRefresh();
 

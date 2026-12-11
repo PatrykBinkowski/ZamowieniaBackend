@@ -6,10 +6,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.inz.zamowieniabackend.dtos.ProductDailySalesDTO;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.repositories.OrderItemRepository;
 import pl.inz.zamowieniabackend.repositories.ProductRepository;
-import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -168,13 +168,13 @@ class ProductServiceUnitTest {
     @Test
     void getDailyQuantities_ShouldReturnMap_WhenExists() {
         LocalDate date = LocalDate.now();
-        ProductDailySalesSummary summary = new ProductDailySalesSummary(date, BigDecimal.valueOf(10.0), BigDecimal.valueOf(100.0));
-        Map<LocalDate, ProductDailySalesSummary> expectedMap = Map.of(date, summary);
+        ProductDailySalesDTO dailySales = new ProductDailySalesDTO(date, BigDecimal.valueOf(10.0), BigDecimal.valueOf(100.0));
+        Map<LocalDate, ProductDailySalesDTO> expectedMap = Map.of(date, dailySales);
 
         when(productRepository.existsById(1L)).thenReturn(true);
         when(orderItemRepository.findDailyQuantityForProductAsMap(1L)).thenReturn(expectedMap);
 
-        Optional<Map<LocalDate, ProductDailySalesSummary>> result = productService.getDailyQuantities(1L);
+        Optional<Map<LocalDate, ProductDailySalesDTO>> result = productService.getDailyQuantities(1L);
 
         assertTrue(result.isPresent());
         assertEquals(expectedMap, result.get());
@@ -184,7 +184,7 @@ class ProductServiceUnitTest {
     void getDailyQuantities_ShouldReturnEmpty_WhenNotExists() {
         when(productRepository.existsById(99L)).thenReturn(false);
 
-        Optional<Map<LocalDate, ProductDailySalesSummary>> result = productService.getDailyQuantities(99L);
+        Optional<Map<LocalDate, ProductDailySalesDTO>> result = productService.getDailyQuantities(99L);
 
         assertTrue(result.isEmpty());
         verifyNoInteractions(orderItemRepository);

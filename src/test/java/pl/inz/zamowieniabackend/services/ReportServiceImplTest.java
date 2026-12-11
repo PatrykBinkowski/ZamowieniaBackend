@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.inz.zamowieniabackend.dtos.DailyProfitReportDTO;
 import pl.inz.zamowieniabackend.dtos.DailySalesReportDTO;
+import pl.inz.zamowieniabackend.dtos.ProductProfitDTO;
 import pl.inz.zamowieniabackend.dtos.ProductProfitReportDTO;
 import pl.inz.zamowieniabackend.dtos.ReportDashboardDTO;
 import pl.inz.zamowieniabackend.dtos.ReportSummaryDTO;
@@ -16,7 +17,6 @@ import pl.inz.zamowieniabackend.entities.OrderRecord;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.enums.OrderStatus;
 import pl.inz.zamowieniabackend.repositories.OrderRecordRepository;
-import pl.inz.zamowieniabackend.summaries.ProductProfitSummary;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -121,12 +121,12 @@ class ReportServiceImplTest {
 
     @Test
     void getProductProfitability_ShouldQueryConfirmedAndDeliveredOrders() {
-        ProductProfitSummary summary = new ProductProfitSummary(
+        ProductProfitDTO profitDTO = new ProductProfitDTO(
                 1L, "P1", new BigDecimal("10"), new BigDecimal("100.00"), new BigDecimal("60.00"));
 
         when(orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(
                 argThat(this::containsConfirmedAndDelivered), eq(from), eq(to)))
-                .thenReturn(List.of(summary));
+                .thenReturn(List.of(profitDTO));
 
         List<ProductProfitReportDTO> result = reportService.getProductProfitability(from, to);
 
@@ -139,9 +139,9 @@ class ReportServiceImplTest {
 
     @Test
     void getMostProfitableProducts_ShouldSortDescendingAndLimit() {
-        ProductProfitSummary low = new ProductProfitSummary(1L, "Low", new BigDecimal("2"), new BigDecimal("20.00"), new BigDecimal("15.00"));
-        ProductProfitSummary high = new ProductProfitSummary(2L, "High", new BigDecimal("5"), new BigDecimal("100.00"), new BigDecimal("40.00"));
-        ProductProfitSummary mid = new ProductProfitSummary(3L, "Mid", new BigDecimal("3"), new BigDecimal("60.00"), new BigDecimal("35.00"));
+        ProductProfitDTO low = new ProductProfitDTO(1L, "Low", new BigDecimal("2"), new BigDecimal("20.00"), new BigDecimal("15.00"));
+        ProductProfitDTO high = new ProductProfitDTO(2L, "High", new BigDecimal("5"), new BigDecimal("100.00"), new BigDecimal("40.00"));
+        ProductProfitDTO mid = new ProductProfitDTO(3L, "Mid", new BigDecimal("3"), new BigDecimal("60.00"), new BigDecimal("35.00"));
 
         when(orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(
                 argThat(this::containsConfirmedAndDelivered), eq(from), eq(to)))
@@ -156,9 +156,9 @@ class ReportServiceImplTest {
 
     @Test
     void getLeastProfitableProducts_ShouldSortAscendingAndLimit() {
-        ProductProfitSummary low = new ProductProfitSummary(1L, "Low", new BigDecimal("2"), new BigDecimal("20.00"), new BigDecimal("15.00"));
-        ProductProfitSummary high = new ProductProfitSummary(2L, "High", new BigDecimal("5"), new BigDecimal("100.00"), new BigDecimal("40.00"));
-        ProductProfitSummary mid = new ProductProfitSummary(3L, "Mid", new BigDecimal("3"), new BigDecimal("60.00"), new BigDecimal("35.00"));
+        ProductProfitDTO low = new ProductProfitDTO(1L, "Low", new BigDecimal("2"), new BigDecimal("20.00"), new BigDecimal("15.00"));
+        ProductProfitDTO high = new ProductProfitDTO(2L, "High", new BigDecimal("5"), new BigDecimal("100.00"), new BigDecimal("40.00"));
+        ProductProfitDTO mid = new ProductProfitDTO(3L, "Mid", new BigDecimal("3"), new BigDecimal("60.00"), new BigDecimal("35.00"));
 
         when(orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(
                 argThat(this::containsConfirmedAndDelivered), eq(from), eq(to)))
@@ -176,7 +176,7 @@ class ReportServiceImplTest {
         OrderRecord confirmedOrder = createOrder(OrderStatus.CONFIRMED, from, "10.00", "6.00", "2");
         OrderRecord deliveredOrder = createOrder(OrderStatus.DELIVERED, to, "25.00", "15.00", "2");
         OrderRecord openOrder = createOrder(OrderStatus.OPEN, to, "10.00", "5.00", "1");
-        ProductProfitSummary summary = new ProductProfitSummary(
+        ProductProfitDTO profitDTO = new ProductProfitDTO(
                 1L, "P1", new BigDecimal("4"), new BigDecimal("70.00"), new BigDecimal("42.00"));
 
         when(orderRecordRepository.findByStatusInAndDeliveryDateBetween(
@@ -186,7 +186,7 @@ class ReportServiceImplTest {
                 .thenReturn(List.of(openOrder));
         when(orderRecordRepository.findProductProfitByStatusInAndDeliveryDateBetween(
                 argThat(this::containsConfirmedAndDelivered), eq(from), eq(to)))
-                .thenReturn(List.of(summary));
+                .thenReturn(List.of(profitDTO));
 
         ReportDashboardDTO result = reportService.getDashboardReport(from, to);
 

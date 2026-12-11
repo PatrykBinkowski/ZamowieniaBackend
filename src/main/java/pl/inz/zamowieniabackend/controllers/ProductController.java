@@ -3,9 +3,9 @@ package pl.inz.zamowieniabackend.controllers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pl.inz.zamowieniabackend.dtos.ProductDailySalesDTO;
 import pl.inz.zamowieniabackend.entities.Product;
 import pl.inz.zamowieniabackend.services.ProductService;
-import pl.inz.zamowieniabackend.summaries.ProductDailySalesSummary;
 
 import java.net.URI;
 import java.time.LocalDate;
@@ -62,7 +62,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}/daily-quantities")
-    public ResponseEntity<Map<LocalDate, ProductDailySalesSummary>> getDailyQuantities(@PathVariable Long id) {
+    public ResponseEntity<Map<LocalDate, ProductDailySalesDTO>> getDailyQuantities(@PathVariable Long id) {
         return productService.getDailyQuantities(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

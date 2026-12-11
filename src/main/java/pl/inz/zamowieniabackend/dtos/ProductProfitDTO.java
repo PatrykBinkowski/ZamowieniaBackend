@@ -1,8 +1,8 @@
-package pl.inz.zamowieniabackend.summaries;
+package pl.inz.zamowieniabackend.dtos;
 
 import java.math.BigDecimal;
 
-public record ProductProfitSummary(
+public record ProductProfitDTO(
         Long productId,
         String productName,
         BigDecimal quantitySold,
