@@ -1,20 +1,23 @@
 package pl.inz.zamowieniabackend.entities;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.ToString;
+import lombok.*;
+
+import java.math.BigDecimal;
 
 @Entity
-@Data
+@Getter
+@Setter
+@RequiredArgsConstructor
 @ToString(exclude = {"orderRecord", "product"})
-public class OrderProduct {
+public class OrderItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Integer amount;
-    private Double price;
+    private BigDecimal quantity;
+    private BigDecimal price;
 
     @ManyToOne(cascade = CascadeType.MERGE)
     private Product product;

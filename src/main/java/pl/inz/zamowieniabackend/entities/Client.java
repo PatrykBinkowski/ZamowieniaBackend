@@ -1,14 +1,17 @@
 package pl.inz.zamowieniabackend.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.ToString;
+import lombok.*;
 
 import java.util.List;
 
 @Entity
-@Data
-@ToString(exclude = {"orderRecordList"})
+@Getter
+@Setter
+@RequiredArgsConstructor
+@ToString
+@EqualsAndHashCode
 public class Client {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -18,11 +21,16 @@ public class Client {
     private String email;
     private String phone;
     private String street;
-    private String streetNumber;
+    private String buildingNumber;
     private String city;
     private String zipCode;
     private String nip;
+    @JsonIgnore
+    private boolean isActive = true;
 
-    @OneToMany(mappedBy = "client", fetch = FetchType.EAGER)
+    @JsonIgnore
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "client", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @ToString.Exclude
     private List<OrderRecord> orderRecordList;
 }
