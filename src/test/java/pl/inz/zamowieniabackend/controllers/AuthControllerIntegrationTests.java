@@ -21,7 +21,8 @@ import pl.inz.zamowieniabackend.requests.SignupRequest;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -51,7 +52,7 @@ class AuthControllerIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token", not(isEmptyOrNullString())))
+                .andExpect(jsonPath("$.token", not(is(emptyOrNullString()))))
                 .andExpect(jsonPath("$.temporaryPassword", is(false)))
                 .andReturn();
 
@@ -139,6 +140,16 @@ class AuthControllerIntegrationTests {
                         .content("newTempPass"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", is("User not found")));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    void resetPassword_ShouldReturnBadRequest_WhenPasswordIsBlank() throws Exception {
+        mockMvc.perform(post("/api/auth/resetpassword/1")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("   "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", is("Password is empty")));
     }
 
     @Test

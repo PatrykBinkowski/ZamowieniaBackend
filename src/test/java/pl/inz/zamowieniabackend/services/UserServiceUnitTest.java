@@ -183,6 +183,41 @@ class UserServiceUnitTest {
     }
 
     @Test
+    void deleteUserWithCurrentUsername_ShouldDelete_WhenDifferentUser() {
+        User target = new User();
+        target.setId(5L);
+        target.setUsername("other");
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+
+        userService.deleteUser(5L, "admin");
+
+        verify(userRepository).deleteById(5L);
+    }
+
+    @Test
+    void deleteUserWithCurrentUsername_ShouldThrowException_WhenDeletingSelf() {
+        User target = new User();
+        target.setId(1L);
+        target.setUsername("admin");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(target));
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class, () -> userService.deleteUser(1L, "admin"));
+
+        assertEquals("Cannot delete the currently logged-in user.", ex.getMessage());
+        verify(userRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void deleteUserWithCurrentUsername_ShouldDeleteById_WhenTargetNotFound() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        userService.deleteUser(99L, "admin");
+
+        verify(userRepository).deleteById(99L);
+    }
+
+    @Test
     void resetPassword_ShouldUpdatePasswordAndSetTemporary() {
         User user = new User();
         user.setId(1L);
@@ -204,6 +239,16 @@ class UserServiceUnitTest {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> userService.resetPassword(99L, "new"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void resetPassword_ShouldThrowException_WhenPasswordIsBlank() {
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class, () -> userService.resetPassword(1L, "   "));
+
+        assertEquals("Password is empty", ex.getMessage());
+        verify(userRepository, never()).findById(anyLong());
         verify(userRepository, never()).save(any(User.class));
     }
 }

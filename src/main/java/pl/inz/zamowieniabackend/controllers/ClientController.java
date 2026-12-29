@@ -5,7 +5,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pl.inz.zamowieniabackend.dtos.ClientDTO;
 import pl.inz.zamowieniabackend.entities.Client;
-import pl.inz.zamowieniabackend.repositories.ClientRepository;
 import pl.inz.zamowieniabackend.services.ClientService;
 
 import java.net.URI;
@@ -16,23 +15,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ClientController {
 
-    private final ClientRepository clientRepository;
     private final ClientService clientService;
 
     @GetMapping
     public List<Client> getAll() {
-        return clientRepository.findAll();
+        return clientService.getAll();
     }
 
     // Standalone endpoint returning clients without order records
     @GetMapping("/basic")
     public List<ClientDTO> getAllBasic() {
-        return clientRepository.findAllProjectedBy();
+        return clientService.getAllBasic();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Client> getById(@PathVariable Long id) {
-        return clientRepository.findById(id)
+        return clientService.getById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -46,7 +44,7 @@ public class ClientController {
     @PutMapping("/{id}")
     public ResponseEntity<Client> update(@PathVariable Long id, @RequestBody Client client) {
         Client updated = clientService.update(id, client);
-        if(updated != null) {
+        if (updated != null) {
             return ResponseEntity.ok(updated);
         } else {
             return ResponseEntity.notFound().build();

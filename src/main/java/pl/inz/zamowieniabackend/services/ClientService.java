@@ -1,18 +1,32 @@
 package pl.inz.zamowieniabackend.services;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.inz.zamowieniabackend.dtos.ClientDTO;
 import pl.inz.zamowieniabackend.entities.Client;
 import pl.inz.zamowieniabackend.repositories.ClientRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class ClientService {
-    private ClientRepository clientRepository;
+    private final ClientRepository clientRepository;
+
+    public List<Client> getAll() {
+        return clientRepository.findAll();
+    }
+
+    public List<ClientDTO> getAllBasic() {
+        return clientRepository.findAllProjectedBy();
+    }
+
+    public Optional<Client> getById(Long id) {
+        return clientRepository.findById(id);
+    }
 
     @Transactional
     public String deleteClient(Long clientId) {

@@ -33,36 +33,19 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createUser(@RequestBody SignupRequest signupRequest) {
-        try {
-            User user = userService.createUser(signupRequest);
-            return ResponseEntity.ok(user);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+    public ResponseEntity<User> createUser(@RequestBody SignupRequest signupRequest) {
+        return ResponseEntity.ok(userService.createUser(signupRequest));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody User userDetails) {
-        try {
-            User updatedUser = userService.updateUser(id, userDetails);
-            return ResponseEntity.ok(updatedUser);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User userDetails) {
+        return ResponseEntity.ok(userService.updateUser(id, userDetails));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable Long id, Authentication authentication) {
-        if (authentication != null) {
-            boolean isSelf = userService.findById(id)
-                    .map(u -> u.getUsername().equals(authentication.getName()))
-                    .orElse(false);
-            if (isSelf) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Cannot delete the currently logged-in user."));
-            }
-        }
-        userService.deleteUser(id);
+    public ResponseEntity<Map<String, String>> deleteUser(@PathVariable Long id, Authentication authentication) {
+        String currentUsername = authentication != null ? authentication.getName() : null;
+        userService.deleteUser(id, currentUsername);
         return ResponseEntity.ok(Map.of("message", "User deleted successfully!"));
     }
 }

@@ -63,11 +63,27 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
+        deleteUser(id, null);
+    }
+
+    @Transactional
+    public void deleteUser(Long id, String currentUsername) {
+        if (currentUsername != null) {
+            boolean isSelf = userRepository.findById(id)
+                    .map(u -> currentUsername.equals(u.getUsername()))
+                    .orElse(false);
+            if (isSelf) {
+                throw new IllegalArgumentException("Cannot delete the currently logged-in user.");
+            }
+        }
         userRepository.deleteById(id);
     }
 
     @Transactional
     public void resetPassword(Long id, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new IllegalArgumentException("Password is empty");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.setPassword(passwordEncoder.encode(newPassword));
